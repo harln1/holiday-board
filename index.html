@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>기념일 관심도 관측소</title>
+  <meta name="description" content="한국어 위키백과 조회수로 사람들이 기념일을 언제부터 기다리는지 지켜보는 대시보드">
+  <link rel="preconnect" href="https://cdn.jsdelivr.net">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="wrap top-in">
+      <div>
+        <p class="eyebrow">기념일 관심도 관측소</p>
+        <h1>사람들은 기념일을<br>언제부터 기다릴까?</h1>
+        <p class="lead">한국어 위키백과에서 기념일 문서가 하루에 몇 번 읽혔는지 매일 지켜봐요.</p>
+      </div>
+      <div class="signal" id="signal" aria-live="polite">
+        <span class="lamp" aria-hidden="true"></span>
+        <span class="signal-text" id="signalText">확인 중</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <!-- 메인: 추적하는 값 하나 -->
+    <section class="card main-card" id="mainCard" aria-labelledby="mainTitle">
+      <div class="main-head">
+        <h2 id="mainTitle"><span aria-hidden="true">🎄</span> 크리스마스</h2>
+        <span class="badge" id="badge">확인 중</span>
+      </div>
+      <p class="main-sub" id="mainSub">하루 조회수를 불러오는 중이에요.</p>
+      <p class="big"><span id="bigValue">-</span><span class="big-unit">회</span></p>
+
+      <div class="alert" id="alert" hidden>
+        <p class="alert-title" id="alertTitle"></p>
+        <p class="alert-desc" id="alertDesc"></p>
+        <p class="alert-action" id="alertAction"></p>
+      </div>
+
+      <dl class="context">
+        <div><dt>단위</dt><dd id="ctxUnit">회 (하루 조회수)</dd></div>
+        <div><dt>출처</dt><dd id="ctxSource">-</dd></div>
+        <div><dt>출처 시각</dt><dd id="ctxObserved">-</dd></div>
+        <div><dt>조회 시각</dt><dd id="ctxFetched">-</dd></div>
+        <div><dt>기준 시간대</dt><dd>Asia/Seoul (한국 시간, KST)</dd></div>
+      </dl>
+
+      <div class="main-actions">
+        <button type="button" class="btn" id="retryBtn">다시 불러오기</button>
+        <span class="hint" id="retryHint"></span>
+      </div>
+
+      <details class="compare">
+        <summary>원본 응답 · 저장값 · 화면값 대조하기</summary>
+        <div class="compare-grid">
+          <div><h3>원본 응답 (마지막 항목)</h3><pre id="cmpRaw">-</pre></div>
+          <div><h3>저장값</h3><pre id="cmpStored">-</pre></div>
+          <div><h3>화면 표시값</h3><pre id="cmpShown">-</pre></div>
+        </div>
+      </details>
+    </section>
+
+    <!-- 일별 기록 -->
+    <section class="card" aria-labelledby="dailyTitle">
+      <h2 id="dailyTitle">일별 기록</h2>
+      <p class="muted">서울 날짜 하나에 한 줄만 남겨요. 같은 날 여러 번 기록해도 줄은 늘지 않아요.</p>
+      <div class="change" id="change"></div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>기록 날짜 (KST)</th><th>집계 날짜 (UTC 하루)</th><th>조회수</th><th>조회 시각</th><th>출처</th></tr>
+          </thead>
+          <tbody id="dailyRows"><tr><td colspan="5" class="muted">불러오는 중이에요.</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 옆 칸: 보여 주기만 하는 기념일 -->
+    <section class="card" aria-labelledby="sideTitle">
+      <h2 id="sideTitle">다른 기념일은 지금 어떨까?</h2>
+      <p class="muted">어제 하루 조회수예요. 화면에 보여 주기만 하고 기록하지는 않아요.</p>
+      <div class="side-grid">
+        <div><h3 class="side-h">다가오는 기념일</h3><ul class="bars" id="upcoming"></ul></div>
+        <div><h3 class="side-h">지나간 기념일</h3><ul class="bars" id="past"></ul></div>
+      </div>
+    </section>
+
+    <!-- 합성 테스트 -->
+    <section class="card test-card" aria-labelledby="testTitle">
+      <h2 id="testTitle">고장 상황 테스트 <span class="tag">합성 데이터</span></h2>
+      <p class="muted">학원에서 받은 가짜 테스트 데이터로 고장 상황을 재생해요. 위의 실제 값과 일별 기록에는 영향을 주지 않아요.</p>
+      <div class="test-buttons" id="testButtons"></div>
+      <div class="test-out">
+        <div class="test-preview" id="testPreview" aria-live="polite"></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>순서</th><th>테스트 데이터</th><th>상태</th><th>오류 코드</th><th>마지막 정상값</th><th>기록 줄 수</th></tr></thead>
+            <tbody id="testRows"><tr><td colspan="6" class="muted">위 버튼을 눌러 보세요.</td></tr></tbody>
+          </table>
+        </div>
+        <p class="hash" id="testMeta"></p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="wrap foot">
+    <p>데이터: Wikimedia Foundation Pageviews API · 한국어 위키백과 사용자 조회수(봇 제외). 개인정보와 비밀키는 쓰지 않아요.</p>
+    <p><a href="https://github.com/harln1/holiday-board">소스 코드</a></p>
+  </footer>
+
+  <script src="lib/core.js"></script>
+  <script src="lib/fixtures.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

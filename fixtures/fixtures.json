@@ -1,0 +1,142 @@
+{
+  "package_id": "(임시) 공개 패키지 받기 전 자리표시",
+  "note": "합성 데이터",
+  "fixtures": [
+    {
+      "fixture_id": "T04-NORMAL-D1-A",
+      "clock": "2026-08-24T09:00:00+09:00",
+      "upstream": {
+        "kind": "ok",
+        "status": 200,
+        "body": {
+          "items": [
+            {
+              "project": "synthetic",
+              "article": "synthetic",
+              "granularity": "daily",
+              "timestamp": "2026082300",
+              "access": "all-access",
+              "agent": "user",
+              "views": 100
+            }
+          ]
+        }
+      }
+    },
+    {
+      "fixture_id": "T04-NORMAL-D1-B",
+      "clock": "2026-08-24T15:00:00+09:00",
+      "upstream": {
+        "kind": "ok",
+        "status": 200,
+        "body": {
+          "items": [
+            {
+              "project": "synthetic",
+              "article": "synthetic",
+              "granularity": "daily",
+              "timestamp": "2026082300",
+              "access": "all-access",
+              "agent": "user",
+              "views": 105
+            }
+          ]
+        }
+      }
+    },
+    {
+      "fixture_id": "T04-NORMAL-D2",
+      "clock": "2026-08-25T09:00:00+09:00",
+      "upstream": {
+        "kind": "ok",
+        "status": 200,
+        "body": {
+          "items": [
+            {
+              "project": "synthetic",
+              "article": "synthetic",
+              "granularity": "daily",
+              "timestamp": "2026082400",
+              "access": "all-access",
+              "agent": "user",
+              "views": 120
+            }
+          ]
+        }
+      }
+    },
+    {
+      "fixture_id": "T04-TIMEOUT",
+      "clock": "2026-08-24T18:00:00+09:00",
+      "upstream": {
+        "kind": "timeout"
+      }
+    },
+    {
+      "fixture_id": "T04-AUTH-401",
+      "clock": "2026-08-24T18:00:00+09:00",
+      "upstream": {
+        "kind": "http",
+        "status": 401,
+        "body": {
+          "error": "unauthorized"
+        }
+      }
+    },
+    {
+      "fixture_id": "T04-RATE-429",
+      "clock": "2026-08-24T18:00:00+09:00",
+      "upstream": {
+        "kind": "http",
+        "status": 429,
+        "body": {
+          "error": "too many requests"
+        }
+      }
+    },
+    {
+      "fixture_id": "T04-OFFLINE",
+      "clock": "2026-08-24T18:00:00+09:00",
+      "upstream": {
+        "kind": "offline"
+      }
+    },
+    {
+      "fixture_id": "T04-SCHEMA-BREAK",
+      "clock": "2026-08-24T18:00:00+09:00",
+      "upstream": {
+        "kind": "ok",
+        "status": 200,
+        "body": {
+          "data": [
+            {
+              "date": "2026-08-23",
+              "view_count": "105"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "fixture_id": "T04-RECOVER-D2",
+      "clock": "2026-08-25T09:00:00+09:00",
+      "upstream": {
+        "kind": "ok",
+        "status": 200,
+        "body": {
+          "items": [
+            {
+              "project": "synthetic",
+              "article": "synthetic",
+              "granularity": "daily",
+              "timestamp": "2026082400",
+              "access": "all-access",
+              "agent": "user",
+              "views": 120
+            }
+          ]
+        }
+      }
+    }
+  ]
+}
