@@ -73,7 +73,11 @@
     btn.firstElementChild.textContent = isDark() ? '☀️' : '🌙';
     btn.setAttribute('aria-label', isDark() ? t().theme_light : t().theme_dark);
     btn.title = btn.getAttribute('aria-label');
-    document.querySelector('meta[name="theme-color"]').setAttribute('content', isDark() ? '#1b1117' : '#fff4f8');
+    syncThemeColor();
+  }
+  function syncThemeColor() {
+    const bg = getComputedStyle(document.body).getPropertyValue('--bg').trim();
+    if (bg) document.querySelector('meta[name="theme-color"]').setAttribute('content', bg);
   }
   function toggleTheme() {
     document.documentElement.classList.toggle('dark');
@@ -237,6 +241,7 @@
     if (key === currentWinner) return;
     currentWinner = key;
     document.body.dataset.holiday = key;
+    syncThemeColor();
     makeFx(DECOR[key].fall);
   }
 
