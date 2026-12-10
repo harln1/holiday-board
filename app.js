@@ -3,95 +3,139 @@
   'use strict';
   const C = window.HolidayCore;
   const F = window.HolidayFixtures;
+  const I = window.HolidayI18n;
   const $ = (id) => document.getElementById(id);
   const LS_KEY = 'holiday-board:last-good:v1';
+  const PREF_KEY = 'holiday-board:prefs:v1';
+
+  // 기념일별 꾸밈 (1등이 되면 화면에 떨어지는 것)
+  const DECOR = {
+    christmas: { hero: '🎄', fall: ['❄', '❅', '❆', '❄'] },
+    newyear: { hero: '🎍', fall: ['✨', '🎉', '✨'] },
+    seollal: { hero: '🧧', fall: ['🧧', '✨', '🪙'] },
+    valentine: { hero: '💝', fall: ['💗', '🍫', '💕', '💗'] },
+    whiteday: { hero: '🍬', fall: ['🍬', '🍭', '🤍'] },
+    pepero: { hero: '🥢', fall: ['🥢', '💗', '🍫'] },
+    halloween: { hero: '🎃', fall: ['🍂', '🎃', '🦇', '🍁'] }
+  };
+  const HOLIDAYS = [{ key: 'christmas', title: C.MAIN_ARTICLE, emoji: '🎄', when: 'main' }]
+    .concat(C.SIDE_ARTICLES.upcoming.map((a) => Object.assign({ when: 'upcoming' }, a)))
+    .concat(C.SIDE_ARTICLES.past.map((a) => Object.assign({ when: 'past' }, a)));
 
   let state = C.emptyState();
   let busy = false;
+  let lang = 'ko';
+  let sideViews = {}; // key -> 숫자 | null
+  let dailyRows = [];
+  let lastTestLog = null;
 
-  /* ---------- 저장 (브라우저에서 마지막 정상값 보관) ---------- */
+  /* ---------- 설정 저장 ---------- */
+  function readPrefs() { try { return JSON.parse(localStorage.getItem(PREF_KEY)) || {}; } catch (e) { return {}; } }
+  function writePrefs(p) { try { localStorage.setItem(PREF_KEY, JSON.stringify(Object.assign(readPrefs(), p))); } catch (e) { /* 무시 */ } }
   function readLastGood() {
     try {
       const v = JSON.parse(localStorage.getItem(LS_KEY));
       if (v && typeof v.normalized_value === 'number' && v.signal_id === C.SIGNAL_ID) return v;
-    } catch (e) { /* 저장소를 못 쓰는 환경이면 그냥 넘어감 */ }
+    } catch (e) { /* 무시 */ }
     return null;
   }
-  function writeLastGood(r) {
-    try { localStorage.setItem(LS_KEY, JSON.stringify(r)); } catch (e) { /* 무시 */ }
-  }
+  function writeLastGood(r) { try { localStorage.setItem(LS_KEY, JSON.stringify(r)); } catch (e) { /* 무시 */ } }
 
-  /* ---------- 표시 도우미 ---------- */
+  const t = () => I[lang];
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
   function fmtKst(iso) {
     if (!iso) return '-';
     const d = new Date(iso);
     return C.kstDate(d) + ' ' + C.kstIso(d).slice(11, 16) + ' KST';
   }
-  function observedText(r) {
-    return r.observed_day_utc + ' 하루 (UTC 00:00~24:00 집계)';
-  }
-  function esc(s) {
-    return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const num = (n) => Number(n).toLocaleString(lang === 'ko' ? 'ko-KR' : lang === 'ja' ? 'ja-JP' : 'en-US');
+
+  /* ---------- 언어 ---------- */
+  function applyLang() {
+    const L = t();
+    document.documentElement.lang = lang;
+    document.querySelectorAll('[data-i18n]').forEach((el) => { const v = L[el.dataset.i18n]; if (typeof v === 'string') el.textContent = v; });
+    document.querySelectorAll('[data-i18n-html]').forEach((el) => { el.innerHTML = L[el.dataset.i18nHtml]; });
+    document.querySelectorAll('.lang button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.lang === lang)));
+    document.title = L.eyebrow;
+    $('ctxUnit').textContent = L.unit_label;
+    document.querySelectorAll('#testButtons .btn').forEach((b) => { b.textContent = L.seq[b.dataset.seq]; });
+    applyThemeLabel();
+    renderAll();
   }
 
+  /* ---------- 다크 모드 ---------- */
+  function isDark() { return document.documentElement.classList.contains('dark'); }
+  function applyThemeLabel() {
+    const btn = $('themeBtn');
+    btn.firstElementChild.textContent = isDark() ? '☀️' : '🌙';
+    btn.setAttribute('aria-label', isDark() ? t().theme_light : t().theme_dark);
+    btn.title = btn.getAttribute('aria-label');
+    document.querySelector('meta[name="theme-color"]').setAttribute('content', isDark() ? '#1b1117' : '#fff4f8');
+  }
+  function toggleTheme() {
+    document.documentElement.classList.toggle('dark');
+    writePrefs({ theme: isDark() ? 'dark' : 'light' });
+    applyThemeLabel();
+  }
+
+  /* ---------- 메인 카드 ---------- */
   function shownValue(r) {
-    return { value_text: C.formatNumber(r.normalized_value), unit: C.UNIT, source: C.SOURCE_NAME, source_observed: observedText(r), fetched: fmtKst(r.fetched_at), timezone: C.TIMEZONE };
+    return { value_text: num(r.normalized_value), unit: C.UNIT, source: C.SOURCE_NAME, source_observed: t().observed(r.observed_day_utc), fetched: fmtKst(r.fetched_at), timezone: C.TIMEZONE };
   }
 
-  /* ---------- 메인 카드 그리기 ---------- */
   function renderMain() {
-    const card = $('mainCard');
+    const L = t();
     const r = state.last_good;
     const st = state.status;
-    const sig = $('signal');
-    sig.className = 'signal ' + (st === 'fresh' ? 'fresh' : st === 'stale' ? 'stale' : st === 'error' ? 'error' : '');
+    $('signal').className = 'signal ' + (st === 'empty' ? '' : st);
+    $('signalText').textContent = L.signal[st];
     const badge = $('badge');
     badge.className = 'badge ' + (st === 'empty' ? '' : st);
-    badge.textContent = { fresh: '최신', stale: '오래된 값', error: '오류', empty: '확인 중' }[st];
-    $('signalText').textContent = {
-      fresh: '데이터 정상',
-      stale: '연결 문제 · 마지막 값 표시 중',
-      error: '데이터를 받지 못함',
-      empty: '확인 중'
-    }[st];
-    card.classList.toggle('is-stale', st === 'stale');
+    badge.textContent = L.badge[st];
+    $('mainCard').classList.toggle('is-stale', st === 'stale');
+    $('staleChip').hidden = st !== 'stale';
+    $('staleChip').textContent = L.badge.stale;
 
     if (r) {
-      $('bigValue').textContent = C.formatNumber(r.normalized_value);
-      $('mainSub').textContent = r.observed_day_utc + ' 하루 동안 한국어 위키백과 「크리스마스」 문서가 읽힌 횟수예요.';
-      $('ctxSource').innerHTML = '<a href="' + esc(C.articleUrl(C.MAIN_ARTICLE)) + '" target="_blank" rel="noopener">한국어 위키백과 「크리스마스」</a> · <a href="' + esc(r.source_url) + '" target="_blank" rel="noopener">Wikimedia API</a>';
-      $('ctxObserved').textContent = observedText(r);
-      $('ctxFetched').textContent = fmtKst(r.fetched_at) + (st === 'stale' ? ' (마지막 성공)' : '');
-      $('cmpRaw').textContent = JSON.stringify(r.raw_item, null, 2);
+      $('bigValue').textContent = num(r.normalized_value);
+      $('mainSub').textContent = L.main_sub(r.observed_day_utc);
+      $('ctxSource').innerHTML = '<a href="' + esc(C.articleUrl(C.MAIN_ARTICLE)) + '" target="_blank" rel="noopener">' + esc(L.source_wiki) + '</a> · <a href="' + esc(r.source_url) + '" target="_blank" rel="noopener">Wikimedia API</a>';
+      $('ctxObserved').textContent = L.observed(r.observed_day_utc);
+      $('ctxFetched').textContent = fmtKst(r.fetched_at) + (st === 'stale' ? L.last_success : '');
+      $('cmpRaw').textContent = r.raw_item ? JSON.stringify(r.raw_item, null, 2) : '-';
       const stored = Object.assign({}, r); delete stored.raw_item;
       $('cmpStored').textContent = JSON.stringify(stored, null, 2);
       $('cmpShown').textContent = JSON.stringify(shownValue(r), null, 2);
     } else {
       $('bigValue').textContent = '-';
-      $('mainSub').textContent = st === 'error' ? '아직 한 번도 값을 받지 못했어요.' : '하루 조회수를 불러오는 중이에요.';
+      $('mainSub').textContent = st === 'error' ? L.main_never : L.main_loading;
     }
 
     const alert = $('alert');
     if (state.error_code !== 'none') {
-      const e = C.ERRORS[state.error_code] || C.ERRORS.http_error;
+      const e = L.errors[state.error_code] || L.errors.http_error;
       alert.hidden = false;
       alert.className = 'alert' + (st === 'error' ? ' error' : '');
-      $('alertTitle').textContent = '⚠ ' + e.title + ' · 오류 코드 ' + state.error_code;
-      $('alertDesc').textContent = e.desc + (r ? ' 위 숫자는 ' + fmtKst(r.fetched_at) + '에 받은 마지막 정상값이에요.' : '');
-      $('alertAction').textContent = '할 일: ' + e.action;
+      $('alertTitle').textContent = '⚠ ' + e[0] + ' · ' + L.alert_code + ' ' + state.error_code;
+      $('alertDesc').textContent = e[1] + (r ? L.alert_last(fmtKst(r.fetched_at)) : '');
+      $('alertAction').textContent = L.todo + e[2];
     } else {
       alert.hidden = true;
     }
-    $('retryHint').textContent = state.checked_at ? '마지막 확인: ' + fmtKst(state.checked_at) : '';
+    const btn = $('retryBtn');
+    btn.textContent = busy ? L.loading : L.retry;
+    $('retryHint').textContent = state.checked_at ? L.last_check + fmtKst(state.checked_at) : '';
   }
 
   /* ---------- 실제 조회 ---------- */
   async function load() {
     if (busy) return;
     busy = true;
-    const btn = $('retryBtn');
-    btn.disabled = true;
-    btn.textContent = '불러오는 중…';
+    $('retryBtn').disabled = true;
+    renderMain();
     const now = new Date();
     const url = C.pageviewsUrl(C.MAIN_ARTICLE, now, 10);
     try {
@@ -101,102 +145,147 @@
       writeLastGood(reading);
     } catch (e) {
       state = C.applyFailure(state, e.code || 'http_error', now);
-      console.warn('[holiday-board] 조회 실패', e.code, e.detail);
+      console.warn('[holiday-board] fetch failed', e.code, e.detail);
     }
     busy = false;
-    btn.disabled = false;
-    btn.textContent = '다시 불러오기';
+    $('retryBtn').disabled = false;
     renderMain();
+    renderRank();
   }
 
   /* ---------- 일별 기록 ---------- */
   async function loadDaily() {
-    const tbody = $('dailyRows');
     try {
       const res = await fetch('data/daily.json?t=' + Date.now(), { cache: 'no-store' });
       const db = await res.json();
-      const rows = (db.records || []).slice().sort((a, b) => (a.record_date < b.record_date ? -1 : 1));
-      if (!state.last_good && rows.length) {
-        // 브라우저에 보관된 값이 없으면 저장된 마지막 기록을 마지막 정상값으로 씀
-        state.last_good = rows[rows.length - 1];
+      dailyRows = (db.records || []).slice().sort((a, b) => (a.record_date < b.record_date ? -1 : 1));
+      if (!state.last_good && dailyRows.length) {
+        state.last_good = dailyRows[dailyRows.length - 1];
         if (state.status === 'error') state.status = 'stale';
         renderMain();
       }
-      if (!rows.length) {
-        tbody.innerHTML = '<tr><td colspan="5" class="muted">아직 기록이 없어요. 첫 기록을 기다리는 중이에요.</td></tr>';
-      } else {
-        tbody.innerHTML = rows.map((r) =>
-          '<tr><td>' + esc(r.record_date) + '</td><td>' + esc(r.observed_day_utc) + '</td><td class="num">' +
-          C.formatNumber(r.normalized_value) + ' ' + esc(r.unit) + '</td><td>' + esc(fmtKst(r.fetched_at)) +
-          '</td><td><a href="' + esc(r.source_url) + '" target="_blank" rel="noopener">API 주소</a></td></tr>').join('');
-      }
-      renderChange(rows);
+      renderDaily();
     } catch (e) {
-      tbody.innerHTML = '<tr><td colspan="5" class="muted">기록 파일을 불러오지 못했어요. 새로고침해 주세요.</td></tr>';
+      dailyRows = null;
+      renderDaily();
     }
   }
 
-  function renderChange(rows) {
-    const box = $('change');
-    const d = C.dayOverDay(rows);
-    if (!d) {
-      box.innerHTML = '<p class="muted" style="margin:0">전일 대비 변화는 서로 다른 날짜의 기록이 2건 모이면 보여 드려요. (지금 ' + rows.length + '건)</p>';
-      return;
+  function renderDaily() {
+    const L = t();
+    const tbody = $('dailyRows');
+    if (dailyRows === null) { tbody.innerHTML = '<tr><td colspan="5" class="muted">' + esc(L.daily_fail) + '</td></tr>'; $('change').innerHTML = ''; return; }
+    if (!dailyRows.length) {
+      tbody.innerHTML = '<tr><td colspan="5" class="muted">' + esc(L.daily_empty) + '</td></tr>';
+    } else {
+      tbody.innerHTML = dailyRows.map((r) =>
+        '<tr><td>' + esc(r.record_date) + '</td><td>' + esc(r.observed_day_utc) + '</td><td class="num">' + num(r.normalized_value) + ' ' + esc(L.unit) +
+        '</td><td>' + esc(fmtKst(r.fetched_at)) + '</td><td><a href="' + esc(r.source_url) + '" target="_blank" rel="noopener">' + esc(L.api_link) + '</a></td></tr>').join('');
     }
+    const box = $('change');
+    const d = C.dayOverDay(dailyRows);
+    if (!d) { box.innerHTML = '<p class="muted" style="margin:0">' + esc(L.change_wait(dailyRows.length)) + '</p>'; return; }
     const sign = d.diff > 0 ? '+' : d.diff < 0 ? '−' : '±';
     const cls = d.diff > 0 ? 'up' : d.diff < 0 ? 'down' : '';
-    box.innerHTML = '<p style="margin:0">전일 대비 (' + esc(d.prev.record_date) + ' → ' + esc(d.cur.record_date) + ')</p>' +
-      '<strong class="' + cls + '">' + sign + C.formatNumber(Math.abs(d.diff)) + '회' +
-      (d.pct === null ? '' : ' (' + sign + Math.abs(d.pct) + '%)') + '</strong>' +
-      '<p class="formula">계산: ' + C.formatNumber(d.cur.normalized_value) + ' − ' + C.formatNumber(d.prev.normalized_value) +
-      ' = ' + (d.diff >= 0 ? '' : '−') + C.formatNumber(Math.abs(d.diff)) + '회</p>';
+    box.innerHTML = '<p style="margin:0">' + esc(L.change_title(d.prev.record_date, d.cur.record_date)) + '</p>' +
+      '<strong class="' + cls + '">' + sign + num(Math.abs(d.diff)) + ' ' + esc(L.unit) + (d.pct === null ? '' : ' (' + sign + Math.abs(d.pct) + '%)') + '</strong>' +
+      '<p class="formula">' + esc(L.calc) + num(d.cur.normalized_value) + ' − ' + num(d.prev.normalized_value) + ' = ' + (d.diff < 0 ? '−' : '') + num(Math.abs(d.diff)) + '</p>';
   }
 
-  /* ---------- 옆 칸 기념일 ---------- */
+  /* ---------- 순위 + 1등 꾸밈 ---------- */
   async function loadSide() {
     const now = new Date();
-    const all = C.SIDE_ARTICLES.upcoming.concat(C.SIDE_ARTICLES.past);
-    const results = await Promise.all(all.map(async (a) => {
+    const side = HOLIDAYS.filter((h) => h.when !== 'main');
+    await Promise.all(side.map(async (h) => {
       try {
-        const raw = await C.fetchJson(C.pageviewsUrl(a.title, now, 10), { isOnline: () => navigator.onLine !== false });
-        const r = C.normalize(raw, { now, sourceUrl: '' });
-        return { a, v: r.normalized_value };
+        const raw = await C.fetchJson(C.pageviewsUrl(h.title, now, 10), { isOnline: () => navigator.onLine !== false });
+        sideViews[h.key] = C.normalize(raw, { now, sourceUrl: '' }).normalized_value;
       } catch (e) {
-        return { a, v: null, code: e.code };
+        sideViews[h.key] = null;
       }
     }));
-    const max = Math.max(1, ...results.map((x) => x.v || 0));
-    const li = (x) => '<li><span>' + x.a.emoji + ' <a href="' + esc(C.articleUrl(x.a.title)) + '" target="_blank" rel="noopener">' + esc(x.a.label) + '</a></span>' +
-      '<span class="bar"><span style="width:' + (x.v ? Math.max(2, (x.v / max) * 100) : 0) + '%"></span></span>' +
-      (x.v === null ? '<span class="v na">못 받음</span>' : '<span class="v">' + C.formatNumber(x.v) + '회</span>') + '</li>';
-    const n = C.SIDE_ARTICLES.upcoming.length;
-    $('upcoming').innerHTML = results.slice(0, n).map(li).join('');
-    $('past').innerHTML = results.slice(n).map(li).join('');
+    renderRank();
+  }
+
+  function viewsOf(h) {
+    if (h.key === 'christmas') return state.last_good ? state.last_good.normalized_value : null;
+    return sideViews[h.key] === undefined ? undefined : sideViews[h.key];
+  }
+
+  function renderRank() {
+    const L = t();
+    const list = HOLIDAYS.map((h) => ({ h, v: viewsOf(h) }));
+    const known = list.filter((x) => typeof x.v === 'number');
+    list.sort((a, b) => (typeof b.v === 'number' ? b.v : -1) - (typeof a.v === 'number' ? a.v : -1));
+    const max = Math.max(1, ...known.map((x) => x.v));
+    const topKey = known.length ? list[0].h.key : null;
+    $('rank').innerHTML = list.map((x, i) => {
+      const chip = x.h.when === 'main' ? L.tag_main : x.h.when === 'upcoming' ? L.tag_upcoming : L.tag_past;
+      const val = typeof x.v === 'number' ? '<span class="v">' + num(x.v) + '</span>' : x.v === null ? '<span class="v na">' + esc(L.not_received) + '</span>' : '<span class="v na">…</span>';
+      return '<li class="' + (x.h.key === topKey ? 'top' : '') + '"><span class="n">' + (i + 1) + '</span><span class="name">' + x.h.emoji + ' <a href="' + esc(C.articleUrl(x.h.title)) + '" target="_blank" rel="noopener">' + esc(L.holidays[x.h.key]) + '</a><span class="chip">' + esc(chip) + '</span>' +
+        '<span class="bar"><i style="width:' + (typeof x.v === 'number' ? Math.max(3, (x.v / max) * 100) : 0) + '%"></i></span></span>' + val + '</li>';
+    }).join('');
+    setWinner(topKey);
+  }
+
+  let currentWinner = null;
+  function setWinner(key) {
+    const L = t();
+    if (!key) { $('winnerText').textContent = L.winner_wait; return; }
+    $('winnerEmoji').textContent = DECOR[key].hero;
+    $('winnerText').innerHTML = L.winner_text(esc(L.holidays[key]));
+    if (key === currentWinner) return;
+    currentWinner = key;
+    document.body.dataset.holiday = key;
+    makeFx(DECOR[key].fall);
+  }
+
+  function makeFx(chars) {
+    const fx = $('fx');
+    fx.innerHTML = '';
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const count = innerWidth < 600 ? 16 : 28;
+    for (let i = 0; i < count; i++) {
+      const s = document.createElement('span');
+      s.textContent = chars[i % chars.length];
+      s.style.left = Math.random() * 100 + '%';
+      s.style.fontSize = 12 + Math.random() * 16 + 'px';
+      s.style.animationDuration = 9 + Math.random() * 10 + 's';
+      s.style.animationDelay = -Math.random() * 18 + 's';
+      s.style.setProperty('--drift', (Math.random() * 80 - 40) + 'px');
+      s.style.setProperty('--spin', (Math.random() * 360 - 180) + 'deg');
+      fx.appendChild(s);
+    }
   }
 
   /* ---------- 합성 테스트 ---------- */
   let fixturesById = null;
+  let pkgMeta = null;
   async function loadFixtures() {
     const res = await fetch('fixtures/fixtures.json', { cache: 'no-store' });
     const pkg = await res.json();
     fixturesById = {};
     pkg.fixtures.forEach((f) => { fixturesById[f.fixture_id] = f; });
-    $('testMeta').textContent = '테스트 패키지: ' + (pkg.package_id || '-') + (pkg.note ? ' · ' + pkg.note : '');
+    pkgMeta = (pkg.package_id || '-') + (pkg.note ? ' · ' + pkg.note : '');
+    $('testMeta').textContent = t().pkg + pkgMeta;
   }
 
-  function renderTest(log) {
+  function renderTest() {
+    const L = t();
+    if (pkgMeta) $('testMeta').textContent = L.pkg + pkgMeta;
+    const log = lastTestLog;
+    if (!log) return;
     $('testRows').innerHTML = log.map((s, i) =>
       '<tr><td>' + (i + 1) + '</td><td>' + esc(s.fixture_id) + '</td><td>' + esc(s.status) + '</td><td>' + esc(s.error_code) +
       '</td><td class="num">' + (s.last_good_value === null ? '-' : s.last_good_value) + '</td><td class="num">' + s.row_count + '</td></tr>').join('');
     const last = log[log.length - 1];
-    const e = C.ERRORS[last.error_code] || C.ERRORS.http_error;
-    const stTxt = { fresh: '최신', stale: '오래된 값', error: '오류', empty: '-' }[last.status];
+    const e = L.errors[last.error_code] || L.errors.http_error;
     $('testPreview').innerHTML =
-      '<div class="p-head"><strong>화면 미리보기</strong><span class="badge ' + esc(last.status) + '">' + stTxt + '</span></div>' +
-      '<p class="p-val ' + (last.status === 'stale' ? 'stale' : '') + '">' + (last.last_good_value === null ? '-' : last.last_good_value) + '<span class="big-unit">회</span></p>' +
+      '<div class="p-head"><strong>' + esc(L.preview) + '</strong><span class="badge ' + esc(last.status) + '">' + esc(L.badge[last.status] || '-') + '</span></div>' +
+      '<p class="p-val ' + (last.status === 'stale' ? 'stale' : '') + '">' + (last.last_good_value === null ? '-' : last.last_good_value) + ' <span class="big-unit">' + esc(L.unit) + '</span></p>' +
       (last.error_code === 'none'
-        ? '<p>정상이에요. 기록 ' + last.row_count + '줄.</p>'
-        : '<p><strong>⚠ ' + esc(e.title) + '</strong> · 오류 코드 ' + esc(last.error_code) + '</p><p class="muted" style="margin:4px 0 0">' + esc(e.desc) + '</p><p style="margin-top:4px">할 일: ' + esc(e.action) + '</p><p style="margin-top:8px"><button type="button" class="btn" data-retry>다시 시도 (T04-RECOVER-D2 재생)</button></p>');
+        ? '<p>' + esc(L.test_ok(last.row_count)) + '</p>'
+        : '<p><strong>⚠ ' + esc(e[0]) + '</strong> · ' + esc(L.alert_code) + ' ' + esc(last.error_code) + '</p><p class="muted" style="margin:4px 0 0">' + esc(e[1]) + '</p><p style="margin-top:4px">' + esc(L.todo + e[2]) + '</p><p style="margin-top:10px"><button type="button" class="btn primary" data-retry>' + esc(L.test_retry) + '</button></p>');
     const rb = $('testPreview').querySelector('[data-retry]');
     if (rb) rb.addEventListener('click', () => runSequence('recover', rb));
   }
@@ -205,36 +294,47 @@
     if (!fixturesById) await loadFixtures();
     document.querySelectorAll('#testButtons .btn').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.seq === key)));
     if (btn) btn.disabled = true;
-    const log = await F.play(F.SEQUENCES[key], fixturesById);
+    lastTestLog = await F.play(F.SEQUENCES[key], fixturesById);
     if (btn) btn.disabled = false;
-    renderTest(log);
+    renderTest();
   }
 
   function buildTestButtons() {
-    const wrap = $('testButtons');
     Object.keys(F.SEQUENCES).forEach((k) => {
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'btn';
       b.dataset.seq = k;
-      b.textContent = F.LABELS[k];
       b.addEventListener('click', () => runSequence(k, b));
-      wrap.appendChild(b);
+      $('testButtons').appendChild(b);
     });
+  }
+
+  function renderAll() {
+    renderMain();
+    renderDaily();
+    renderRank();
+    renderTest();
   }
 
   /* ---------- 시작 ---------- */
   function init() {
+    const prefs = readPrefs();
+    const nav = (navigator.language || 'ko').slice(0, 2);
+    lang = I[prefs.lang] ? prefs.lang : I[nav] ? nav : 'ko';
     const saved = readLastGood();
     if (saved) state.last_good = saved;
-    renderMain();
+    buildTestButtons();
+    document.querySelectorAll('.lang button').forEach((b) => b.addEventListener('click', () => { lang = b.dataset.lang; writePrefs({ lang }); applyLang(); }));
+    $('themeBtn').addEventListener('click', toggleTheme);
     $('retryBtn').addEventListener('click', load);
     window.addEventListener('online', () => { if (state.error_code === 'offline') load(); });
-    buildTestButtons();
+    applyLang();
+    setWinner('christmas');
     load();
     loadDaily();
     loadSide();
-    loadFixtures().catch(() => { $('testMeta').textContent = '테스트 패키지를 불러오지 못했어요.'; });
+    loadFixtures().then(renderTest).catch(() => { $('testMeta').textContent = t().pkg_fail; });
   }
   init();
 })();
