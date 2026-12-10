@@ -244,7 +244,7 @@
     const fx = $('fx');
     fx.innerHTML = '';
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const count = innerWidth < 600 ? 16 : 28;
+    const count = innerWidth < 600 ? 10 : 18;
     for (let i = 0; i < count; i++) {
       const s = document.createElement('span');
       s.textContent = chars[i % chars.length];
