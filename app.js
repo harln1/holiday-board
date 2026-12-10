@@ -197,22 +197,107 @@
   }
 
   /* ---------- 순위 + 1등 꾸밈 ---------- */
+  // 그래프용: 기념일 7개 모두 최근 60일 조회수 (보여 주기만, 저장 안 함)
+  const series = {};
   async function loadSide() {
     const now = new Date();
-    const side = HOLIDAYS.filter((h) => h.when !== 'main');
-    await Promise.all(side.map(async (h) => {
+    await Promise.all(HOLIDAYS.map(async (h) => {
       try {
-        const raw = await C.fetchJson(C.pageviewsUrl(h.title, now, 10), { isOnline: () => navigator.onLine !== false });
-        sideViews[h.key] = C.normalize(raw, { now, sourceUrl: '' }).normalized_value;
+        const raw = await C.fetchJson(C.pageviewsUrl(h.title, now, 62), { isOnline: () => navigator.onLine !== false });
+        C.normalize(raw, { now, sourceUrl: '' }); // 형식 검사
+        series[h.key] = raw.items
+          .filter((it) => typeof it.views === 'number' && /^\d{10}$/.test(it.timestamp))
+          .map((it) => ({ d: it.timestamp.slice(0, 4) + '-' + it.timestamp.slice(4, 6) + '-' + it.timestamp.slice(6, 8), v: it.views }));
+        if (h.key !== 'christmas') sideViews[h.key] = series[h.key][series[h.key].length - 1].v;
       } catch (e) {
-        sideViews[h.key] = null;
+        series[h.key] = null;
+        if (h.key !== 'christmas') sideViews[h.key] = null;
       }
     }));
     renderRank();
+    renderDday();
+  }
+
+  /* ---------- D-day ---------- */
+  const SEOLLAL = ['2026-02-17', '2027-02-06', '2028-01-26', '2029-02-13'];
+  const MD = { christmas: '12-25', newyear: '01-01', valentine: '02-14', whiteday: '03-14', pepero: '11-11', halloween: '10-31' };
+  function occurrences(key) {
+    if (key === 'seollal') return SEOLLAL;
+    const y = Number(C.kstDate(new Date()).slice(0, 4));
+    return [y - 1, y, y + 1].map((yy) => yy + '-' + MD[key]);
+  }
+  function dayDiff(a, b) { return Math.round((Date.parse(b + 'T00:00:00Z') - Date.parse(a + 'T00:00:00Z')) / 86400000); }
+  function ddayInfo(key) {
+    const today = C.kstDate(new Date());
+    const occ = occurrences(key);
+    const next = occ.find((d) => d >= today);
+    const prev = occ.filter((d) => d < today).pop();
+    const h = HOLIDAYS.find((x) => x.key === key);
+    if (h.when === 'past' && prev) return { text: t().dday_past(dayDiff(prev, today)), prev, next };
+    return { text: t().dday_left(dayDiff(today, next)), prev, next };
+  }
+
+  let ddaySel = null;
+  function renderDday() {
+    const L = t();
+    const sel = ddaySel || currentWinner || 'christmas';
+    $('ddayPick').innerHTML = HOLIDAYS.map((h) => '<button type="button" role="tab" data-k="' + h.key + '" aria-selected="' + (h.key === sel) + '">' + h.emoji + ' ' + esc(L.holidays[h.key]) + '</button>').join('');
+    $('ddayPick').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { ddaySel = b.dataset.k; applyHolidayTheme(ddaySel); renderDday(); }));
+    const info = ddayInfo(sel);
+    $('ddayName').textContent = HOLIDAYS.find((h) => h.key === sel).emoji + ' ' + L.holidays[sel];
+    $('ddayCount').textContent = info.text;
+    const data = series[sel];
+    if (data === undefined) { $('chart').innerHTML = ''; $('ddayInsight').textContent = ''; $('chartFoot').textContent = '…'; return; }
+    if (!data || data.length < 2) { $('chart').innerHTML = ''; $('ddayInsight').textContent = ''; $('chartFoot').textContent = L.chart_none; return; }
+    $('ddayInsight').innerHTML = insight(data, info);
+    $('chart').innerHTML = drawChart(data, info);
+    const peak = data.reduce((m, p) => (p.v > m.v ? p : m), data[0]);
+    $('chartFoot').textContent = L.chart_foot(data[0].d, data[data.length - 1].d, peak.d + ' (' + num(peak.v) + ')');
+  }
+
+  function median(a) { const s = a.slice().sort((x, y) => x - y); return s[Math.floor(s.length / 2)] || 0; }
+  function insight(data, info) {
+    const L = t();
+    const vals = data.map((p) => p.v);
+    if (info.prev && data.some((p) => p.d === info.prev)) {
+      const day = data.find((p) => p.d === info.prev).v;
+      const base = median(vals) || 1;
+      return L.ins_peak((Math.round((day / base) * 10) / 10).toLocaleString(), info.prev);
+    }
+    const last = vals.slice(-7).reduce((a, b) => a + b, 0);
+    const before = vals.slice(-14, -7).reduce((a, b) => a + b, 0);
+    if (!before) return '';
+    const pct = Math.round(((last - before) / before) * 100);
+    if (Math.abs(pct) < 3) return L.ins_flat;
+    return pct > 0 ? L.ins_up(pct) : L.ins_down(Math.abs(pct));
+  }
+
+  function drawChart(data, info) {
+    const W = 700, H = 220, P = { l: 8, r: 8, t: 16, b: 26 };
+    const max = Math.max(...data.map((p) => p.v), 1);
+    const x = (i) => P.l + (i / (data.length - 1)) * (W - P.l - P.r);
+    const y = (v) => P.t + (1 - v / max) * (H - P.t - P.b);
+    const pts = data.map((p, i) => x(i).toFixed(1) + ',' + y(p.v).toFixed(1));
+    const line = 'M' + pts.join(' L');
+    const area = line + ' L' + x(data.length - 1).toFixed(1) + ',' + (H - P.b) + ' L' + x(0).toFixed(1) + ',' + (H - P.b) + ' Z';
+    let mark = '';
+    const mi = info.prev ? data.findIndex((p) => p.d === info.prev) : -1;
+    if (mi >= 0) {
+      mark = '<line x1="' + x(mi) + '" x2="' + x(mi) + '" y1="' + P.t + '" y2="' + (H - P.b) + '" class="mark"/>' +
+        '<text x="' + x(mi) + '" y="' + (H - 8) + '" text-anchor="middle" class="mark-t">' + info.prev.slice(5).replace('-', '/') + '</text>';
+    }
+    const lx = x(data.length - 1), ly = y(data[data.length - 1].v);
+    return '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img">' +
+      '<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--accent)" stop-opacity=".28"/><stop offset="1" stop-color="var(--accent)" stop-opacity="0"/></linearGradient></defs>' +
+      '<line x1="' + P.l + '" x2="' + (W - P.r) + '" y1="' + (H - P.b) + '" y2="' + (H - P.b) + '" class="axis"/>' +
+      '<path d="' + area + '" fill="url(#g)"/>' +
+      '<path d="' + line + '" class="line"/>' + mark +
+      '<circle cx="' + lx + '" cy="' + ly + '" r="4" class="dot"/>' +
+      '</svg>';
   }
 
   function viewsOf(h) {
-    if (h.key === 'christmas') return state.last_good ? state.last_good.normalized_value : null;
+    if (h.key === 'christmas') return state.last_good ? state.last_good.normalized_value : (series.christmas ? series.christmas[series.christmas.length - 1].v : null);
     return sideViews[h.key] === undefined ? undefined : sideViews[h.key];
   }
 
@@ -240,6 +325,13 @@
     $('winnerText').innerHTML = L.winner_text(esc(L.holidays[key]));
     if (key === currentWinner) return;
     currentWinner = key;
+    if (!ddaySel) { applyHolidayTheme(key); renderDday(); }
+  }
+
+  let themeKey = null;
+  function applyHolidayTheme(key) {
+    if (key === themeKey) return;
+    themeKey = key;
     document.body.dataset.holiday = key;
     syncThemeColor();
     makeFx(DECOR[key].fall);
@@ -316,6 +408,7 @@
   }
 
   function renderAll() {
+    renderDday();
     renderMain();
     renderDaily();
     renderRank();

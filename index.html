@@ -50,6 +50,21 @@
   </header>
 
   <main class="wrap grid">
+    <section class="card dday-card" aria-labelledby="ddayTitle">
+      <h2 id="ddayTitle" data-i18n="dday_title">기념일 D-day 그래프</h2>
+      <p class="muted" data-i18n="dday_desc">최근 60일 동안 하루 조회수가 어떻게 변했는지 보여 줘요.</p>
+      <div class="dday-pick" id="ddayPick" role="tablist"></div>
+      <div class="dday-head">
+        <div>
+          <p class="dday-name" id="ddayName">-</p>
+          <p class="dday-insight" id="ddayInsight"></p>
+        </div>
+        <p class="dday-count" id="ddayCount">-</p>
+      </div>
+      <div class="chart" id="chart" aria-hidden="true"></div>
+      <p class="chart-foot" id="chartFoot"></p>
+    </section>
+
     <section class="card main-card" id="mainCard" aria-labelledby="mainTitle">
       <div class="main-head">
         <h2 id="mainTitle"><span aria-hidden="true">🎄</span> <span data-i18n="main_name">크리스마스</span></h2>

@@ -233,3 +233,23 @@ html:lang(ja) body { word-break: normal; line-break: strict; }
 .change .down { color: var(--accent); }
 .fx span { opacity: .45; color: var(--accent-2); }
 html.dark .fx span { opacity: .5; color: #fff; }
+
+/* D-day 그래프 */
+.dday-pick { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 16px; scrollbar-width: none; }
+.dday-pick::-webkit-scrollbar { display: none; }
+.dday-pick button { font: inherit; font-size: 14px; white-space: nowrap; padding: 7px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); color: var(--muted); cursor: pointer; }
+.dday-pick button[aria-selected="true"] { background: var(--text); color: var(--bg); border-color: var(--text); }
+.dday-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; }
+.dday-name { margin: 0; font-size: 20px; font-weight: 800; }
+.dday-insight { margin: 4px 0 0; color: var(--muted); font-size: 15px; }
+.dday-insight b { color: var(--accent); }
+.dday-count { margin: 0; font-size: clamp(36px, 7vw, 52px); font-weight: 900; letter-spacing: -0.03em; color: var(--accent); white-space: nowrap; line-height: 1; }
+.chart { margin-top: 14px; }
+.chart svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.chart .line { fill: none; stroke: var(--accent); stroke-width: 2.5; stroke-linejoin: round; }
+.chart .axis { stroke: var(--line); stroke-width: 1; }
+.chart .mark { stroke: var(--accent-2); stroke-width: 1.5; stroke-dasharray: 4 4; }
+.chart .mark-t { fill: var(--accent-2); font-size: 13px; font-weight: 700; }
+.chart .dot { fill: var(--accent); }
+.chart-foot { color: var(--muted); font-size: 13px; margin: 8px 0 0; }
+@media (max-width: 480px) { .dday-name { font-size: 18px; } }
