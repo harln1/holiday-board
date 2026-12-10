@@ -86,7 +86,7 @@ a { color: var(--accent); }
 button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 
 .hero { display: grid; grid-template-columns: 1fr auto; gap: 24px; align-items: center; padding: 20px 0 28px; }
-h1 { margin: 0; font-size: clamp(30px, 5.4vw, 50px); line-height: 1.25; }
+h1 { margin: 0; font-size: clamp(40px, 7.4vw, 76px); line-height: 1.15; }
 .lead { margin: 14px 0 18px; color: var(--muted); font-size: 17px; }
 .signal { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 999px; background: var(--card); border: 1px solid var(--line); font-size: 14px; }
 .lamp { width: 10px; height: 10px; border-radius: 50%; background: var(--muted); }
@@ -211,3 +211,22 @@ td.num { font-variant-numeric: tabular-nums; font-weight: 700; }
 /* 일본어는 단어 단위 줄바꿈이 없어서 일반 줄바꿈 사용 */
 html:lang(ja) body { word-break: normal; line-break: strict; }
 .winner-text, .main-sub, .muted { overflow-wrap: anywhere; }
+
+/* 단순하게: 맥락 정보는 한 줄 목록으로 */
+.context { display: flex; flex-wrap: wrap; gap: 6px 0; margin: 0 0 18px; padding: 12px 0 0; border-top: 1px solid var(--line); }
+.context div { background: none; border-radius: 0; padding: 0 14px 0 0; margin-right: 14px; border-right: 1px solid var(--line); display: flex; gap: 6px; align-items: baseline; }
+.context div:last-child { border-right: 0; }
+.context dt { font-size: 13px; }
+.context dd { margin: 0; font-size: 13px; font-weight: 600; }
+@media (min-width: 821px) { .winner { width: 240px; padding: 18px 16px; } }
+.winner-emoji { font-size: 60px; }
+.test-card > summary { cursor: pointer; list-style: none; display: flex; align-items: center; justify-content: space-between; }
+.test-card > summary::-webkit-details-marker { display: none; }
+.test-card > summary::after { content: '▾'; color: var(--muted); font-size: 18px; transition: transform .2s; }
+.test-card[open] > summary::after { transform: rotate(180deg); }
+.test-card > summary h2 { margin: 0; }
+.test-card[open] > summary { margin-bottom: 8px; }
+@media (max-width: 480px) {
+  .context { flex-direction: column; }
+  .context div { border-right: 0; margin: 0; padding: 0; }
+}
