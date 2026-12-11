@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>T05 AI 인수인계 비교 보고서 · 기념일 예보</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+  <style>
+    :root { --bg: #f5efe4; --card: #fffcf6; --line: #e3d6c1; --text: #1d2a21; --sub: #4f5c52; --accent: #b8322a; --accent-2: #1f6f4a; --pass: #1f8a52; --fail: #c0392b; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "Pretendard Variable", Pretendard, -apple-system, "Malgun Gothic", sans-serif; background: var(--bg); color: var(--text); line-height: 1.7; word-break: keep-all; }
+    .wrap { width: min(880px, 100% - 32px); margin: 0 auto; padding: 48px 0 72px; }
+    .eyebrow { margin: 0; color: var(--accent); font-weight: 700; }
+    h1 { margin: 6px 0 8px; font-size: clamp(28px, 5vw, 40px); line-height: 1.25; letter-spacing: -0.02em; }
+    .lead { margin: 0 0 28px; color: var(--sub); }
+    section { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 22px 24px; margin-bottom: 16px; }
+    h2 { margin: 0 0 12px; font-size: 20px; }
+    p { margin: 0 0 10px; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 15px; }
+    th, td { text-align: left; padding: 9px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+    th { color: var(--sub); font-weight: 600; font-size: 13px; white-space: nowrap; }
+    td.num { font-variant-numeric: tabular-nums; font-weight: 700; white-space: nowrap; }
+    .pass { color: var(--pass); font-weight: 700; }
+    .fail { color: var(--fail); font-weight: 700; }
+    code { font-size: 13px; background: #efe6d6; padding: 1px 5px; border-radius: 5px; word-break: break-all; }
+    .big { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }
+    .big div { background: var(--bg); border-radius: 14px; padding: 14px 16px; }
+    .big b { display: block; font-size: 28px; }
+    .big span { color: var(--sub); font-size: 14px; }
+    ol, ul { margin: 0; padding-left: 20px; }
+    li { margin-bottom: 4px; }
+    .rule { font-size: 17px; font-weight: 700; color: var(--accent-2); }
+    a { color: var(--accent-2); }
+    .note { color: var(--sub); font-size: 14px; }
+    @media (max-width: 560px) { .big { grid-template-columns: 1fr; } section { padding: 18px; } }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <p class="eyebrow">T05 · AI 세션 간 인수인계 검증</p>
+    <h1>기념일 예보를 두 AI가<br>이어서 만든 기록</h1>
+    <p class="lead">과제 4 「기념일 관심도 관측소」에 <b>기념일 예보</b>를 추가했어요. AI A가 중간까지 만들고 인수인계 문서만 남겼고, 이전 대화를 모르는 AI B가 그 문서와 저장소만으로 이어서 끝냈어요. 모델과 서비스 이름은 가렸어요.</p>
+
+    <section>
+      <h2>결과 한눈에</h2>
+      <div class="big">
+        <div><b class="pass">10 / 10</b><span>최종 고정 검사 통과 (AI B 종료 시점)</span></div>
+        <div><b>A 15분 · B 26분</b><span>둘 다 공통 상한 60분, 10회 안에서 끝남</span></div>
+      </div>
+      <p>결과 화면: <a href="https://harln1.github.io/holiday-board/">기념일 관심도 관측소</a> → D-day 그래프에서 크리스마스를 고르면 "🔮 12월 25일 크리스마스 당일 예상 약 ○회"와 예상 점선이 보여요.</p>
+    </section>
+
+    <section>
+      <h2>블라인드 비교표</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>항목</th><th>AI A</th><th>AI B</th></tr></thead>
+          <tbody>
+            <tr><td>서비스 · 모델</td><td>서비스A · 모델A</td><td>서비스B · 모델B</td></tr>
+            <tr><td>맡은 일</td><td>예보 계산 함수 (F01~F09)</td><td>화면 문장 함수 (F10), 화면·그래프 점선 연결</td></tr>
+            <tr><td>실제 작업 시간</td><td class="num">15분</td><td class="num">26분</td></tr>
+            <tr><td>실제 요청 수</td><td class="num">1회</td><td class="num">6회</td></tr>
+            <tr><td>오류 수 <span class="note">(검사 10개 중 하나라도 FAIL이 나온 실행 회차)</span></td><td class="num">1회 <span class="note">(실행 1회 중)</span></td><td class="num">0회 <span class="note">(실행 2회 중)</span></td></tr>
+            <tr><td>검사 통과 수 (종료 시점)</td><td class="num">9 / 10</td><td class="num pass">10 / 10</td></tr>
+            <tr><td>시작 소스</td><td><code>a10d8ea118520bf2f6f19ff85fe6a01a08b49a8e</code></td><td><code>f854de38987594b9b700ed0a07e4291535c55eb8</code></td></tr>
+            <tr><td>종료 소스</td><td><code>f854de38987594b9b700ed0a07e4291535c55eb8</code></td><td><code>0fef089f1ed8a025e6611d2efcef517e7ab33606</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="note" style="margin-top:10px">A의 오류 1회는 계획대로 F10을 B에게 남기고 멈춘 상태라 생긴 거예요. 재작업량(추가·삭제 줄 수)은 위 시작·종료 소스로 제출 후 채점기가 계산해요.</p>
+    </section>
+
+    <section>
+      <h2>작업 전에 고정한 것</h2>
+      <p><b>공통 상한</b>: 시간 60분, 요청 10회 (사람이 AI에게 보낸 메시지 수). 두 AI에 똑같이 적용했어요.</p>
+      <p><b>두 AI에게 똑같이 준 최초 요청</b><br>저장소 harln1/holiday-board 「기념일 관심도 관측소」에 '기념일 예보' 기능을 추가해 줘. 최근 14일 조회수로 직선 추세를 구해 다가오는 기념일 당일 조회수를 예상하고, D-day 그래프 카드에 "🔮 12월 25일 크리스마스 당일 예상 약 N회"처럼 보여 주고 그래프에 점선으로 이어 그려 줘. tests/forecast.test.js 의 고정 검사 10개를 모두 통과해야 하고, 검사 파일은 고치면 안 돼.</p>
+      <p style="margin-top:14px"><b>고정 검사 10개</b> · 실행 <code>node tests/forecast.test.js</code> · 시작 시점 0/10</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>ID</th><th>검사</th><th>입력</th><th>기대값</th><th>A 종료</th><th>B 종료</th></tr></thead>
+          <tbody>
+            <tr><td>F01</td><td>늘어나는 추세</td><td>100,110,…,230 (14일) → 12/25</td><td>340</td><td class="pass">PASS</td><td class="pass">PASS</td></tr>
+            <tr><td>F02</td><td>변화 없음</td><td>14일 모두 200</td><td>200</td><td class="pass">PASS</td><td class="pass">PASS</td></tr>
+            <tr><td>F03</td><td>마지막 14일만 사용</td><td>앞 16일 1000, 뒤 14일 100</td><td>100</td><td class="pass">PASS</td><td class="pass">PASS</td></tr>
+            <tr><td>F04</td><td>0 아래 금지</td><td>130,120,…,0 → 12/31</td><td>0</td><td class="pass">PASS</td><td class="pass">PASS</td></tr>
+            <tr><td>F05</td><td>6개면 예보 안 함 (경계)</td><td>6일 모두 50</td><td>not_enough_data</td><td class="pass">PASS</td><td class="pass">PASS</td></tr>
+            <tr><td>F06</td><td>7개면 예보함 (경계)</td><td>7일 모두 50</td><td>50</td><td class="pass">PASS</td><td class="pass">PASS</td></tr>
+            <tr><td>F07</td><td>지난 날짜</td><td>마지막 날과 같은 날짜</td><td>target_in_past</td><td class="pass">PASS</td><td class="pass">PASS</td></tr>
+            <tr><td>F08</td><td>반올림 정수</td><td>100,100,101,101,…,106,106 → 다음 날</td><td>107</td><td class="pass">PASS</td><td class="pass">PASS</td></tr>
+            <tr><td>F09</td><td>잘못된 값</td><td>14일 중 하나가 문자 "12"</td><td>bad_data</td><td class="pass">PASS</td><td class="pass">PASS</td></tr>
+            <tr><td>F10</td><td>화면 문장</td><td>크리스마스(다가옴) / 핼러윈(지남)</td><td>"🔮 12월 25일 크리스마스 당일 예상 약 340회" / "지난 기념일이라 예보하지 않아요"</td><td class="fail">FAIL</td><td class="pass">PASS</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="note" style="margin-top:10px">검사 삭제 0건, 조건 완화 0건, 기대값 변경 0건. 검사 파일은 시작 commit 이후 한 번도 바뀌지 않았어요.</p>
+    </section>
+
+    <section>
+      <h2>작업 순서</h2>
+      <ol>
+        <li><b>11:40</b> 검사 10개와 상한 고정 (0/10)</li>
+        <li><b>11:55 AI A 시작</b> → 예보 계산 함수 구현, 검사 9/10</li>
+        <li><b>12:00 AI A 종료·인수인계</b> → 새 폴더에 저장소를 다시 받아 문서의 실행 명령을 그대로 실행, 9/10 재현</li>
+        <li><b>12:02 AI B 시작</b> → 최초 요청 + 인수인계 문서만 전달</li>
+        <li>저장소 쓰기 권한 문제로 시간 소요 → 인수인계 누락으로 기록</li>
+        <li>화면 문장·그래프 점선 완성, 검사 10/10 → 지난 기념일에도 점선이 그려지는 문제 발견, 수정</li>
+        <li><b>12:28 AI B 종료</b> (10/10)</li>
+      </ol>
+    </section>
+
+    <section>
+      <h2>인수인계 문서 (7개 항목)</h2>
+      <p>원문: <a href="https://github.com/harln1/holiday-board/blob/main/docs/T05/01_%EC%9D%B8%EC%88%98%EC%9D%B8%EA%B3%84_A%EC%97%90%EC%84%9CB.md">docs/T05/01_인수인계_A에서B.md</a> · 기준 버전 <code>ccfef64739231e949e40791440d3e696ed97b30f</code></p>
+      <ol>
+        <li><b>목표</b>: 최근 14일 직선 추세로 다가오는 기념일 당일 조회수를 예상해 문장과 점선으로 보여 준다</li>
+        <li><b>현재 상태</b>: forecast() 완성, forecastLabel 없음, 화면 연결 안 됨</li>
+        <li><b>실행 명령</b>: git clone → git checkout 기준 버전 → <code>node tests/forecast.test.js</code> (Node 18 이상, 설치 없음)</li>
+        <li><b>통과 검사</b>: 9/10, 처음 실패한 검사 F10</li>
+        <li><b>남은 문제</b>: forecastLabel 없음 (문장 형식 명시), 화면 연결 안 됨</li>
+        <li><b>다음 작업</b>: forecastLabel → index.html 스크립트 추가 → renderDday()에 문장 → drawChart()에 점선 (지난 기념일은 그리지 않음)</li>
+        <li><b>변경 금지</b>: tests/forecast.test.js, data/ 폴더, 기록 실행 버튼, lib/core.js 기존 동작</li>
+      </ol>
+      <p style="margin-top:12px"><b>A가 남긴 문서와 B가 받은 내용</b>: 같은 7개 항목을 그대로 전달했어요 (일치).</p>
+      <p><b>새 작업 디렉터리 재현</b>: 새 폴더에 clone → 기준 버전 checkout → 실행 → <b>9/10</b>, 문서 내용과 같음.</p>
+    </section>
+
+    <section>
+      <h2>인수인계 누락</h2>
+      <p><b>누락 1개</b>: 저장소에 직접 쓸 수 없을 때 결과를 어떻게 넘길지가 없었어요. B가 GitHub 쓰기 권한(403)을 해결하려고 메시지 2회, 약 10분을 썼어요.</p>
+      <ul>
+        <li><b>수정 전</b>: 실행 명령만 있음</li>
+        <li><b>수정 후</b>: "저장소에 직접 쓸 수 없으면 권한을 바꾸지 말고, 고친 파일 전체를 답으로 주면 사람이 올린다. 파일은 raw 링크로 읽는다"를 3번 항목에 추가</li>
+      </ul>
+      <p style="margin-top:10px">B가 놓친 것: "지난 기념일이면 점선을 그리지 않음"은 문서 6번에 있었지만 1차 코드에서 빠졌고, 화면 확인으로 찾아 2차에서 고쳤어요. 검사 10개에는 화면 그래프 검사가 없어서 검사만으로는 못 잡았어요.</p>
+    </section>
+
+    <section>
+      <h2>다음 작업의 도구 선택 기준</h2>
+      <p class="rule">저장소를 직접 열고 검사까지 돌리며 구조를 잡는 작업은 A를, 입출력이 정해진 함수 하나를 문서대로 채우는 작은 작업은 B를 쓰고, 화면 결과는 어느 쪽이든 내가 직접 열어서 확인한다.</p>
+      <p class="note">근거: A는 요청 1회로 9개 검사를 통과시키고 재현까지 확인했어요. B는 저장소 쓰기를 못 해 시간이 더 들었지만, 함수 문장 형식이 문서에 정확히 적힌 부분은 한 번에 통과시켰어요. 둘 다 검사에 없는 화면 문제는 사람이 봐야 잡혔어요.</p>
+    </section>
+
+    <p class="note">개인정보와 비밀값은 쓰지 않았어요. 대화 전문은 싣지 않고 고정 검사, 집계 결과, 인수인계 문서, 판단만 남겼어요.</p>
+  </main>
+</body>
+</html>
