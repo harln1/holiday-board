@@ -296,10 +296,11 @@
       past: holidayInfo.when === 'past'
     };
 
-    const prediction = window.HolidayForecast.forecast(
-      data,
-      info.next
-    );
+    const isPastHoliday = holidayInfo.when === 'past';
+
+    const prediction = isPastHoliday
+      ? { ok: false, reason: 'past_holiday' }
+      : window.HolidayForecast.forecast(data, info.next);
 
     const forecastText = window.HolidayForecast.forecastLabel(
       holiday,
