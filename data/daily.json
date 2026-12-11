@@ -23,7 +23,29 @@
         "views": 141
       },
       "first_fetched_at": "2026-12-10T19:36:39+09:00"
+    },
+    {
+      "signal_id": "kowiki.pageviews.크리스마스",
+      "record_date": "2026-12-11",
+      "source_url": "https://wikimedia.org/api/rest_v1/metrics/pageviews/per-article/ko.wikipedia.org/all-access/user/%ED%81%AC%EB%A6%AC%EC%8A%A4%EB%A7%88%EC%8A%A4/daily/2026120100/2026121100",
+      "source_name": "Wikimedia Pageviews API (한국어 위키백과)",
+      "source_observed_at": "2026-12-09T00:00:00Z",
+      "observed_day_utc": "2026-12-09",
+      "normalized_value": 170,
+      "unit": "회",
+      "fetched_at": "2026-12-11T10:45:46+09:00",
+      "timezone": "Asia/Seoul",
+      "raw_item": {
+        "project": "ko.wikipedia",
+        "article": "크리스마스",
+        "granularity": "daily",
+        "timestamp": "2026120900",
+        "access": "all-access",
+        "agent": "user",
+        "views": 170
+      },
+      "first_fetched_at": "2026-12-11T10:45:46+09:00"
     }
   ],
-  "updated_at": "2026-12-10T19:36:39+09:00"
+  "updated_at": "2026-12-11T10:45:46+09:00"
 }
