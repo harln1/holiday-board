@@ -241,18 +241,94 @@
   function renderDday() {
     const L = t();
     const sel = ddaySel || currentWinner || 'christmas';
-    $('ddayPick').innerHTML = HOLIDAYS.map((h) => '<button type="button" role="tab" data-k="' + h.key + '" aria-selected="' + (h.key === sel) + '">' + h.emoji + ' ' + esc(L.holidays[h.key]) + '</button>').join('');
-    $('ddayPick').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { ddaySel = b.dataset.k; applyHolidayTheme(ddaySel); renderDday(); }));
+
+    $('ddayPick').innerHTML = HOLIDAYS.map((h) =>
+      '<button type="button" role="tab" data-k="' +
+      h.key +
+      '" aria-selected="' +
+      (h.key === sel) +
+      '">' +
+      h.emoji +
+      ' ' +
+      esc(L.holidays[h.key]) +
+      '</button>'
+    ).join('');
+
+    $('ddayPick').querySelectorAll('button').forEach((b) =>
+      b.addEventListener('click', () => {
+        ddaySel = b.dataset.k;
+        applyHolidayTheme(ddaySel);
+        renderDday();
+      })
+    );
+
     const info = ddayInfo(sel);
-    $('ddayName').textContent = HOLIDAYS.find((h) => h.key === sel).emoji + ' ' + L.holidays[sel];
+
+    $('ddayName').textContent =
+      HOLIDAYS.find((h) => h.key === sel).emoji +
+      ' ' +
+      L.holidays[sel];
+
     $('ddayCount').textContent = info.text;
+
     const data = series[sel];
-    if (data === undefined) { $('chart').innerHTML = ''; $('ddayInsight').textContent = ''; $('chartFoot').textContent = '…'; return; }
-    if (!data || data.length < 2) { $('chart').innerHTML = ''; $('ddayInsight').textContent = ''; $('chartFoot').textContent = L.chart_none; return; }
-    $('ddayInsight').innerHTML = insight(data, info);
-    $('chart').innerHTML = drawChart(data, info);
-    const peak = data.reduce((m, p) => (p.v > m.v ? p : m), data[0]);
-    $('chartFoot').textContent = L.chart_foot(data[0].d, data[data.length - 1].d, peak.d + ' (' + num(peak.v) + ')');
+
+    if (data === undefined) {
+      $('chart').innerHTML = '';
+      $('ddayInsight').textContent = '';
+      $('chartFoot').textContent = '…';
+      return;
+    }
+
+    if (!data || data.length < 2) {
+      $('chart').innerHTML = '';
+      $('ddayInsight').textContent = '';
+      $('chartFoot').textContent = L.chart_none;
+      return;
+    }
+
+    const today = C.kstDate(new Date());
+    const holidayInfo = HOLIDAYS.find((h) => h.key === sel);
+
+    const holiday = {
+      name: L.holidays[sel],
+      date: info.next,
+      past: holidayInfo.when === 'past'
+    };
+
+    const prediction = window.HolidayForecast.forecast(
+      data,
+      info.next
+    );
+
+    const forecastText = window.HolidayForecast.forecastLabel(
+      holiday,
+      data,
+      today
+    );
+
+    $('ddayInsight').innerHTML =
+      insight(data, info) +
+      '<br>' +
+      esc(forecastText);
+
+    $('chart').innerHTML = drawChart(
+      data,
+      info,
+      prediction,
+      info.next
+    );
+
+    const peak = data.reduce(
+      (m, p) => (p.v > m.v ? p : m),
+      data[0]
+    );
+
+    $('chartFoot').textContent = L.chart_foot(
+      data[0].d,
+      data[data.length - 1].d,
+      peak.d + ' (' + num(peak.v) + ')'
+    );
   }
 
   function median(a) { const s = a.slice().sort((x, y) => x - y); return s[Math.floor(s.length / 2)] || 0; }
@@ -272,28 +348,194 @@
     return pct > 0 ? L.ins_up(pct) : L.ins_down(Math.abs(pct));
   }
 
-  function drawChart(data, info) {
-    const W = 700, H = 220, P = { l: 8, r: 8, t: 16, b: 26 };
-    const max = Math.max(...data.map((p) => p.v), 1);
-    const x = (i) => P.l + (i / (data.length - 1)) * (W - P.l - P.r);
-    const y = (v) => P.t + (1 - v / max) * (H - P.t - P.b);
-    const pts = data.map((p, i) => x(i).toFixed(1) + ',' + y(p.v).toFixed(1));
+  function drawChart(data, info, prediction, targetDate) {
+    const W = 700;
+    const H = 220;
+    const P = { l: 8, r: 8, t: 16, b: 26 };
+
+    const lastDate = data[data.length - 1].d;
+
+    const useForecast =
+      prediction &&
+      prediction.ok &&
+      targetDate &&
+      targetDate > lastDate;
+
+    const startDay = Date.parse(
+      data[0].d + 'T00:00:00Z'
+    );
+
+    const endDay = Date.parse(
+      (useForecast ? targetDate : lastDate) + 'T00:00:00Z'
+    );
+
+    const span = Math.max(
+      1,
+      (endDay - startDay) / 86400000
+    );
+
+    const max = Math.max(
+      ...data.map((p) => p.v),
+      useForecast ? prediction.value : 0,
+      1
+    );
+
+    // 날짜를 그래프 X 좌표로 변환
+    const xDate = (d) =>
+      P.l +
+      (
+        (
+          Date.parse(d + 'T00:00:00Z') - startDay
+        ) /
+        86400000 /
+        span
+      ) *
+      (W - P.l - P.r);
+
+    const x = (i) => xDate(data[i].d);
+
+    // 조회수를 그래프 Y 좌표로 변환
+    const y = (v) =>
+      P.t +
+      (1 - v / max) *
+      (H - P.t - P.b);
+
+    // 실제 조회수 좌표
+    const pts = data.map(
+      (p, i) =>
+        x(i).toFixed(1) +
+        ',' +
+        y(p.v).toFixed(1)
+    );
+
     const line = 'M' + pts.join(' L');
-    const area = line + ' L' + x(data.length - 1).toFixed(1) + ',' + (H - P.b) + ' L' + x(0).toFixed(1) + ',' + (H - P.b) + ' Z';
+
+    const area =
+      line +
+      ' L' +
+      x(data.length - 1).toFixed(1) +
+      ',' +
+      (H - P.b) +
+      ' L' +
+      x(0).toFixed(1) +
+      ',' +
+      (H - P.b) +
+      ' Z';
+
+    // 지난 기념일 표시선
     let mark = '';
-    const mi = info.prev ? data.findIndex((p) => p.d === info.prev) : -1;
+
+    const mi = info.prev
+      ? data.findIndex((p) => p.d === info.prev)
+      : -1;
+
     if (mi >= 0) {
-      mark = '<line x1="' + x(mi) + '" x2="' + x(mi) + '" y1="' + P.t + '" y2="' + (H - P.b) + '" class="mark"/>' +
-        '<text x="' + x(mi) + '" y="' + (H - 8) + '" text-anchor="middle" class="mark-t">' + info.prev.slice(5).replace('-', '/') + '</text>';
+      mark =
+        '<line x1="' +
+        x(mi) +
+        '" x2="' +
+        x(mi) +
+        '" y1="' +
+        P.t +
+        '" y2="' +
+        (H - P.b) +
+        '" class="mark"/>' +
+        '<text x="' +
+        x(mi) +
+        '" y="' +
+        (H - 8) +
+        '" text-anchor="middle" class="mark-t">' +
+        info.prev.slice(5).replace('-', '/') +
+        '</text>';
     }
-    const lx = x(data.length - 1), ly = y(data[data.length - 1].v);
-    return '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img">' +
-      '<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--accent)" stop-opacity=".28"/><stop offset="1" stop-color="var(--accent)" stop-opacity="0"/></linearGradient></defs>' +
-      '<line x1="' + P.l + '" x2="' + (W - P.r) + '" y1="' + (H - P.b) + '" y2="' + (H - P.b) + '" class="axis"/>' +
-      '<path d="' + area + '" fill="url(#g)"/>' +
-      '<path d="' + line + '" class="line"/>' + mark +
-      '<circle cx="' + lx + '" cy="' + ly + '" r="4" class="dot"/>' +
-      '</svg>';
+
+    const lx = x(data.length - 1);
+    const ly = y(data[data.length - 1].v);
+
+    // 예측 점선
+    let forecastLine = '';
+
+    if (useForecast) {
+      const fx = xDate(targetDate);
+      const fy = y(prediction.value);
+
+      forecastLine =
+        '<path d="M' +
+        lx.toFixed(1) +
+        ',' +
+        ly.toFixed(1) +
+        ' L' +
+        fx.toFixed(1) +
+        ',' +
+        fy.toFixed(1) +
+        '" fill="none"' +
+        ' stroke="var(--accent-2)"' +
+        ' stroke-width="2.5"' +
+        ' stroke-dasharray="6 5"' +
+        ' stroke-linecap="round"/>' +
+
+        '<circle cx="' +
+        fx.toFixed(1) +
+        '" cy="' +
+        fy.toFixed(1) +
+        '" r="5"' +
+        ' fill="var(--bg)"' +
+        ' stroke="var(--accent-2)"' +
+        ' stroke-width="2.5"/>' +
+
+        '<text x="' +
+        fx.toFixed(1) +
+        '" y="' +
+        Math.max(12, fy - 10).toFixed(1) +
+        '" text-anchor="end"' +
+        ' fill="var(--accent-2)"' +
+        ' font-size="12"' +
+        ' font-weight="700">예상</text>';
+    }
+
+    return (
+      '<svg viewBox="0 0 ' +
+      W +
+      ' ' +
+      H +
+      '" role="img">' +
+
+      '<defs>' +
+      '<linearGradient id="g" x1="0" y1="0" x2="0" y2="1">' +
+      '<stop offset="0" stop-color="var(--accent)" stop-opacity=".28"/>' +
+      '<stop offset="1" stop-color="var(--accent)" stop-opacity="0"/>' +
+      '</linearGradient>' +
+      '</defs>' +
+
+      '<line x1="' +
+      P.l +
+      '" x2="' +
+      (W - P.r) +
+      '" y1="' +
+      (H - P.b) +
+      '" y2="' +
+      (H - P.b) +
+      '" class="axis"/>' +
+
+      '<path d="' +
+      area +
+      '" fill="url(#g)"/>' +
+
+      '<path d="' +
+      line +
+      '" class="line"/>' +
+
+      mark +
+      forecastLine +
+
+      '<circle cx="' +
+      lx +
+      '" cy="' +
+      ly +
+      '" r="4" class="dot"/>' +
+
+      '</svg>'
+    );
   }
 
   function viewsOf(h) {
